@@ -198,3 +198,9 @@ def test_ocr_confidence_is_returned(login, monkeypatch):
     scan = upload(emp, path="/api/ocr/scan").json
     assert scan["ocr"]["confidence"] == {"merchant": 0.98, "total_amount": 0.71}
     assert scan["duplicates"] == []
+
+
+def test_health_tanpa_login(app):
+    res = app.test_client().get("/api/health")
+    assert res.status_code == 200
+    assert res.json == {"status": "ok"}

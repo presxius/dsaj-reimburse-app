@@ -39,6 +39,14 @@ services:
       TZ: Asia/Jakarta
     volumes:
       - receipts:/app/storage
+    healthcheck:
+      # Image python:slim tidak punya curl/wget; pakai Python bawaan.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # Migrasi database dijalankan entrypoint sebelum gunicorn start.
+      start_period: 60s
 
   nginx:
     build:
@@ -46,9 +54,17 @@ services:
       dockerfile: deployment/nginx/Dockerfile
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${HTTP_PORT:-80}:80"
+    healthcheck:
+      # Cek Nginx sendiri (bukan backend) lewat endpoint lokal; wget tersedia di nginx:alpine.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   pgdata:

@@ -2,6 +2,7 @@ import os
 
 import click
 from flask import Flask, jsonify
+from sqlalchemy import text
 from werkzeug.exceptions import HTTPException
 
 from .extensions import db, migrate
@@ -23,6 +24,16 @@ def create_app(config_object="config.Config"):
     from .routes import admin, auth, receipts, reimbursements, reports
     for module in (auth, reimbursements, receipts, reports, admin):
         app.register_blueprint(module.bp)
+
+    @app.get("/api/health")
+    def health():
+        """Dipakai healthcheck Docker: sehat bila aplikasi jalan dan database bisa dijangkau."""
+        try:
+            db.session.execute(text("SELECT 1"))
+        except Exception:
+            db.session.rollback()
+            return jsonify({"status": "error", "database": "unreachable"}), 503
+        return jsonify({"status": "ok"})
 
     @app.errorhandler(ApiError)
     def handle_api_error(e):

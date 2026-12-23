@@ -262,6 +262,18 @@ Disepakati untuk versi ini dan mudah diubah:
   Percobaan saat terkunci tidak memperpanjang kunci.
 - HTTPS: pasang di depan service `nginx` (mis. reverse proxy/load balancer perusahaan) atau
   tambahkan blok `listen 443 ssl` di [default.conf](deployment/nginx/default.conf).
+- Reverse proxy Nginx di host (nginx 1.24 Ubuntu) di depan stack Docker: pakai
+  [deployment/nginx/host-proxy.conf](deployment/nginx/host-proxy.conf). Set `HTTP_PORT=127.0.0.1:8080` di `.env`
+  (container hanya bisa diakses lewat proxy), `sudo docker compose up -d nginx`, lalu:
+  ```bash
+  sudo cp deployment/nginx/host-proxy.conf /etc/nginx/sites-available/reimburse
+  sudo ln -s /etc/nginx/sites-available/reimburse /etc/nginx/sites-enabled/reimburse
+  sudo rm /etc/nginx/sites-enabled/default
+  sudo nginx -t && sudo systemctl reload nginx
+  ```
+  Dua lapis Nginx (host + container) ini disengaja: server dipakai beberapa aplikasi, jadi Nginx host
+  menjadi pintu depan bersama (HTTPS, routing per domain) dan tiap aplikasi listen di port lokalnya
+  sendiri (`127.0.0.1:8080`, `8081`, ...). Batas upload dan timeout harus sama di kedua lapis.
 - Tanpa Docker: jalankan `flask db upgrade`, lalu gunicorn (`gunicorn -b 127.0.0.1:5000 --timeout 120 wsgi:app`)
   dan Nginx dengan [deployment/nginx/reimburse.conf](deployment/nginx/reimburse.conf).
 - File struk disimpan di `backend/storage/receipts` (di luar folder publik) dan hanya bisa diakses
